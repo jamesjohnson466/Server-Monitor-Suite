@@ -10,6 +10,7 @@ import Dashboard from '@/pages/dashboard';
 import MonitorsList from '@/pages/monitors-list';
 import MonitorNew from '@/pages/monitor-new';
 import MonitorDetail from '@/pages/monitor-detail';
+import MonitorEdit from '@/pages/monitor-edit';
 import IncidentsList from '@/pages/incidents-list';
 import AlertContacts from '@/pages/alert-contacts';
 import Settings from '@/pages/settings';
@@ -23,6 +24,7 @@ function Router() {
         <Route path="/" component={Dashboard} />
         <Route path="/monitors" component={MonitorsList} />
         <Route path="/monitors/new" component={MonitorNew} />
+        <Route path="/monitors/:id/edit" component={MonitorEdit} />
         <Route path="/monitors/:id" component={MonitorDetail} />
         <Route path="/incidents" component={IncidentsList} />
         <Route path="/alert-contacts" component={AlertContacts} />

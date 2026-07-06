@@ -105,6 +105,11 @@ export default function MonitorDetail() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Link href={`/monitors/${id}/edit`}>
+            <Button variant="outline" size="sm">
+              <Edit className="h-4 w-4 mr-2" /> Edit
+            </Button>
+          </Link>
           <Button variant="outline" size="sm" onClick={() => handleAction(triggerCheck, "Manual check triggered")} disabled={triggerCheck.isPending}>
             <Zap className="h-4 w-4 mr-2" /> Check Now
           </Button>

@@ -186,12 +186,33 @@ async function checkTcp(m: MonitorCheckConfig, start: number): Promise<CheckOutc
   });
 }
 
+// Resolve the ping binary at module load time, checking common paths.
+// On NixOS the binary ends up in ~/.nix-profile/bin after `nix-env -i iputils`.
+const PING_CANDIDATES = [
+  "/run/wrappers/bin/ping",
+  "/usr/bin/ping",
+  "/bin/ping",
+  `${process.env["HOME"] ?? "/root"}/.nix-profile/bin/ping`,
+];
+import * as fs from "fs";
+const PING_BIN: string | null = PING_CANDIDATES.find((p) => {
+  try { fs.accessSync(p, fs.constants.X_OK); return true; } catch { return false; }
+}) ?? null;
+
 async function checkIcmp(m: MonitorCheckConfig, start: number): Promise<CheckOutcome> {
+  if (!PING_BIN) {
+    return {
+      status: "down",
+      responseTimeMs: null,
+      errorMessage: "ping binary not found on this host — ICMP checks unavailable",
+      metadata: null,
+    };
+  }
   // Use execFile (not exec) with a fixed binary path to prevent shell injection.
   // Target is already validated as a safe hostname/IP before reaching here.
   const timeoutSec = Math.max(1, Math.floor(m.timeoutMs / 1000));
   try {
-    const { stdout } = await execFileAsync("/bin/ping", ["-c", "1", "-W", String(timeoutSec), m.target], {
+    const { stdout } = await execFileAsync(PING_BIN, ["-c", "1", "-W", String(timeoutSec), m.target], {
       timeout: m.timeoutMs + 1000,
     });
     const elapsed = Date.now() - start;

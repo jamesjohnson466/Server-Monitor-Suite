@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Plus, Search, Play, Pause, Trash2, MoreHorizontal } from "lucide-react";
+import { Plus, Search, Play, Pause, Trash2, MoreHorizontal, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -139,6 +139,11 @@ export default function MonitorsList() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/monitors/${monitor.id}/edit`}>
+                              <Pencil className="h-4 w-4 mr-2" /> Edit
+                            </Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleAction(triggerCheck, monitor.id, "Check triggered")}>
                             <Play className="h-4 w-4 mr-2" /> Check Now
                           </DropdownMenuItem>
