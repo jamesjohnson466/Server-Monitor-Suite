@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RMM SaaS API for monitoring HTTPS, TCP, ICMP, UDP, SMTP, IMAP endpoints
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: monitors
+    description: Monitor management
+  - name: checks
+    description: Check history
+  - name: incidents
+    description: Incident tracking
+  - name: alert-contacts
+    description: Alert contact management
+  - name: dashboard
+    description: Dashboard summary data
 paths:
   /healthz:
     get:
@@ -24,6 +34,448 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /monitors:
+    get:
+      operationId: listMonitors
+      tags: [monitors]
+      summary: List all monitors
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [https, tcp, icmp, udp, smtp, imap]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [up, down, paused, pending]
+      responses:
+        "200":
+          description: List of monitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Monitor"
+    post:
+      operationId: createMonitor
+      tags: [monitors]
+      summary: Create a monitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonitorInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Monitor"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}:
+    get:
+      operationId: getMonitor
+      tags: [monitors]
+      summary: Get a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monitor details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Monitor"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMonitor
+      tags: [monitors]
+      summary: Update a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonitorUpdate"
+      responses:
+        "200":
+          description: Updated monitor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Monitor"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMonitor
+      tags: [monitors]
+      summary: Delete a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}/pause:
+    post:
+      operationId: pauseMonitor
+      tags: [monitors]
+      summary: Pause a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paused monitor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Monitor"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}/resume:
+    post:
+      operationId: resumeMonitor
+      tags: [monitors]
+      summary: Resume a paused monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resumed monitor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Monitor"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}/check:
+    post:
+      operationId: triggerCheck
+      tags: [monitors]
+      summary: Trigger an immediate check
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}/checks:
+    get:
+      operationId: getMonitorCheckHistory
+      tags: [checks]
+      summary: Get check history for a monitor (last 100 results)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of check results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CheckResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /monitors/{id}/incidents:
+    get:
+      operationId: getMonitorIncidentHistory
+      tags: [incidents]
+      summary: Get incidents for a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List all incidents
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, resolved]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+
+  /alert-contacts:
+    get:
+      operationId: listAlertContacts
+      tags: [alert-contacts]
+      summary: List alert contacts
+      responses:
+        "200":
+          description: List of alert contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertContact"
+    post:
+      operationId: createAlertContact
+      tags: [alert-contacts]
+      summary: Create an alert contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertContactInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertContact"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alert-contacts/{id}:
+    patch:
+      operationId: updateAlertContact
+      tags: [alert-contacts]
+      summary: Update an alert contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertContactUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertContact"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAlertContact
+      tags: [alert-contacts]
+      summary: Delete an alert contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-incidents:
+    get:
+      operationId: getRecentIncidents
+      tags: [dashboard]
+      summary: Get recent incidents for dashboard
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+
+  /dashboard/uptime-chart:
+    get:
+      operationId: getUptimeChart
+      tags: [dashboard]
+      summary: Get uptime chart data for all monitors over time
+      parameters:
+        - name: hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 24
+      responses:
+        "200":
+          description: Uptime chart data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UptimeChartPoint"
+
+  /dashboard/monitor-status-breakdown:
+    get:
+      operationId: getMonitorStatusBreakdown
+      tags: [dashboard]
+      summary: Monitor status breakdown by type
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonitorTypeBreakdown"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +486,267 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Monitor:
+      type: object
+      required: [id, name, type, target, status, intervalSeconds, timeoutMs, createdAt, uptimePercentage]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [https, tcp, icmp, udp, smtp, imap]
+        target:
+          type: string
+          description: URL for https, hostname for others
+        port:
+          type: ["integer", "null"]
+        intervalSeconds:
+          type: integer
+          description: How often to check in seconds
+        timeoutMs:
+          type: integer
+          description: Check timeout in milliseconds
+        status:
+          type: string
+          enum: [up, down, paused, pending]
+        uptimePercentage:
+          type: number
+          description: Uptime percentage over last 30 days
+        lastCheckedAt:
+          type: ["string", "null"]
+          format: date-time
+        lastResponseTimeMs:
+          type: ["integer", "null"]
+          description: Last response time in milliseconds
+        config:
+          $ref: "#/components/schemas/MonitorConfig"
+        createdAt:
+          type: string
+          format: date-time
+
+    MonitorConfig:
+      type: object
+      description: Protocol-specific configuration
+      properties:
+        expectedStatusCode:
+          type: ["integer", "null"]
+          description: Expected HTTP status code (https only)
+        keyword:
+          type: ["string", "null"]
+          description: Expected keyword in response body (https only)
+        followRedirects:
+          type: ["boolean", "null"]
+          description: Follow HTTP redirects (https only)
+        smtpHelo:
+          type: ["string", "null"]
+          description: HELO domain for SMTP check
+        tlsEnabled:
+          type: ["boolean", "null"]
+          description: Use TLS/SSL
+
+    MonitorInput:
+      type: object
+      required: [name, type, target, intervalSeconds, timeoutMs]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [https, tcp, icmp, udp, smtp, imap]
+        target:
+          type: string
+          minLength: 1
+        port:
+          type: ["integer", "null"]
+        intervalSeconds:
+          type: integer
+          minimum: 30
+          default: 60
+        timeoutMs:
+          type: integer
+          minimum: 1000
+          default: 5000
+        config:
+          $ref: "#/components/schemas/MonitorConfig"
+
+    MonitorUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        target:
+          type: string
+          minLength: 1
+        port:
+          type: ["integer", "null"]
+        intervalSeconds:
+          type: integer
+          minimum: 30
+        timeoutMs:
+          type: integer
+          minimum: 1000
+        config:
+          $ref: "#/components/schemas/MonitorConfig"
+
+    CheckResult:
+      type: object
+      required: [id, monitorId, checkedAt, status]
+      properties:
+        id:
+          type: integer
+        monitorId:
+          type: integer
+        checkedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [up, down]
+        responseTimeMs:
+          type: ["integer", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        metadata:
+          type: ["object", "null"]
+          description: Additional check metadata (status code, etc.)
+
+    Incident:
+      type: object
+      required: [id, monitorId, monitorName, monitorType, startedAt, status]
+      properties:
+        id:
+          type: integer
+        monitorId:
+          type: integer
+        monitorName:
+          type: string
+        monitorType:
+          type: string
+          enum: [https, tcp, icmp, udp, smtp, imap]
+        startedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        durationSeconds:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [open, resolved]
+        cause:
+          type: ["string", "null"]
+
+    AlertContact:
+      type: object
+      required: [id, name, type, target, enabled, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [email, webhook, slack]
+        target:
+          type: string
+          description: Email address, webhook URL, or Slack webhook URL
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    AlertContactInput:
+      type: object
+      required: [name, type, target]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [email, webhook, slack]
+        target:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+          default: true
+
+    AlertContactUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        target:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+
+    DashboardSummary:
+      type: object
+      required: [totalMonitors, upCount, downCount, pausedCount, pendingCount, overallUptimePercentage, openIncidents, checksLast24h]
+      properties:
+        totalMonitors:
+          type: integer
+        upCount:
+          type: integer
+        downCount:
+          type: integer
+        pausedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        overallUptimePercentage:
+          type: number
+        openIncidents:
+          type: integer
+        checksLast24h:
+          type: integer
+        avgResponseTimeMs:
+          type: ["number", "null"]
+
+    UptimeChartPoint:
+      type: object
+      required: [timestamp, upCount, downCount, totalCount]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        upCount:
+          type: integer
+        downCount:
+          type: integer
+        totalCount:
+          type: integer
+
+    MonitorTypeBreakdown:
+      type: object
+      required: [type, total, up, down, paused]
+      properties:
+        type:
+          type: string
+          enum: [https, tcp, icmp, udp, smtp, imap]
+        total:
+          type: integer
+        up:
+          type: integer
+        down:
+          type: integer
+        paused:
+          type: integer

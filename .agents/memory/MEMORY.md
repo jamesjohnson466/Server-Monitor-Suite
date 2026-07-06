@@ -1,0 +1,2 @@
+- [RMM security rules](rmm-security.md) — ICMP uses execFile not exec; target validated before any probe; TLS on by default; UDP timeout = DOWN
+- [Orval Params collision](orval-params-collision.md) — nested route query params generate colliding *Params types; remove query params from sub-resource endpoints to avoid TS2308
