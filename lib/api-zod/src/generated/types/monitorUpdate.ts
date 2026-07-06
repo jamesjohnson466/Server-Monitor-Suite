@@ -18,5 +18,5 @@ export interface MonitorUpdate {
   intervalSeconds?: number;
   /** @minimum 1000 */
   timeoutMs?: number;
-  config?: MonitorConfig;
+  config?: MonitorConfig | null;
 }

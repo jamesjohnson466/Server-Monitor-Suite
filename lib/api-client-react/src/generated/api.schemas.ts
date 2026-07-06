@@ -88,7 +88,7 @@ export interface Monitor {
      * @nullable
      */
   lastResponseTimeMs?: number | null;
-  config?: MonitorConfig;
+  config?: MonitorConfig | null;
   createdAt: string;
 }
 
@@ -116,7 +116,7 @@ export interface MonitorInput {
   intervalSeconds: number;
   /** @minimum 1000 */
   timeoutMs: number;
-  config?: MonitorConfig;
+  config?: MonitorConfig | null;
 }
 
 export interface MonitorUpdate {
@@ -130,7 +130,7 @@ export interface MonitorUpdate {
   intervalSeconds?: number;
   /** @minimum 1000 */
   timeoutMs?: number;
-  config?: MonitorConfig;
+  config?: MonitorConfig | null;
 }
 
 export type CheckResultStatus = typeof CheckResultStatus[keyof typeof CheckResultStatus];

@@ -529,7 +529,9 @@ components:
           type: ["integer", "null"]
           description: Last response time in milliseconds
         config:
-          $ref: "#/components/schemas/MonitorConfig"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/MonitorConfig"
         createdAt:
           type: string
           format: date-time
@@ -578,7 +580,9 @@ components:
           minimum: 1000
           default: 5000
         config:
-          $ref: "#/components/schemas/MonitorConfig"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/MonitorConfig"
 
     MonitorUpdate:
       type: object
@@ -598,7 +602,9 @@ components:
           type: integer
           minimum: 1000
         config:
-          $ref: "#/components/schemas/MonitorConfig"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/MonitorConfig"
 
     CheckResult:
       type: object

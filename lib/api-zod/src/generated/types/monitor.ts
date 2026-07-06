@@ -31,6 +31,6 @@ export interface Monitor {
      * @nullable
      */
   lastResponseTimeMs?: number | null;
-  config?: MonitorConfig;
+  config?: MonitorConfig | null;
   createdAt: Date;
 }

@@ -43,7 +43,7 @@ export const ListMonitorsResponseItem = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 export const ListMonitorsResponse = zod.array(ListMonitorsResponseItem)
@@ -75,7 +75,7 @@ export const CreateMonitorBody = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration')
+}).describe('Protocol-specific configuration').nullish()
 })
 
 export const CreateMonitorResponse = zod.object({
@@ -96,7 +96,7 @@ export const CreateMonitorResponse = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -126,7 +126,7 @@ export const GetMonitorResponse = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -158,7 +158,7 @@ export const UpdateMonitorBody = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration')
+}).describe('Protocol-specific configuration').nullish()
 })
 
 export const UpdateMonitorResponse = zod.object({
@@ -179,7 +179,7 @@ export const UpdateMonitorResponse = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -219,7 +219,7 @@ export const PauseMonitorResponse = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -249,7 +249,7 @@ export const ResumeMonitorResponse = zod.object({
   "followRedirects": zod.boolean().nullish().describe('Follow HTTP redirects (https only)'),
   "smtpHelo": zod.string().nullish().describe('HELO domain for SMTP check'),
   "tlsEnabled": zod.boolean().nullish().describe('Use TLS\/SSL')
-}).optional().describe('Protocol-specific configuration'),
+}).describe('Protocol-specific configuration').nullish(),
   "createdAt": zod.coerce.date()
 })
 
