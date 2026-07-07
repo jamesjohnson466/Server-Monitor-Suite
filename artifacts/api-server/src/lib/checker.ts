@@ -186,48 +186,133 @@ async function checkTcp(m: MonitorCheckConfig, start: number): Promise<CheckOutc
   });
 }
 
-// Resolve the ping binary at module load time, checking common paths.
-// On NixOS the binary ends up in ~/.nix-profile/bin after `nix-env -i iputils`.
-const PING_CANDIDATES = [
-  "/run/wrappers/bin/ping",
-  "/usr/bin/ping",
-  "/bin/ping",
-  `${process.env["HOME"] ?? "/root"}/.nix-profile/bin/ping`,
-];
-import * as fs from "fs";
-const PING_BIN: string | null = PING_CANDIDATES.find((p) => {
-  try { fs.accessSync(p, fs.constants.X_OK); return true; } catch { return false; }
-}) ?? null;
+// ---------------------------------------------------------------------------
+// ICMP capability detection — lazy, promise-cached, race-condition-safe.
+//
+// Containers often block both SOCK_RAW (needs CAP_NET_RAW) and SOCK_DGRAM ICMP
+// (needs net.ipv4.ping_group_range sysctl).  We detect once on the first ICMP
+// check and cache a Promise so concurrent first-calls all await the same probe.
+// ---------------------------------------------------------------------------
+
+type IcmpMethod =
+  | { kind: "ping"; bin: string }
+  | { kind: "tcp-fallback" };
+
+// Single shared promise — only one detection probe ever runs.
+let _icmpMethodPromise: Promise<IcmpMethod> | null = null;
+
+function resolveIcmpMethod(): Promise<IcmpMethod> {
+  if (_icmpMethodPromise) return _icmpMethodPromise;
+  _icmpMethodPromise = detectIcmpMethod();
+  return _icmpMethodPromise;
+}
+
+async function detectIcmpMethod(): Promise<IcmpMethod> {
+  // Locate ping on PATH + known NixOS wrapper location — no shell, no glob.
+  const { accessSync, constants: fsConst } = await import("fs");
+  const dirs = [...(process.env["PATH"] ?? "").split(":"), "/run/wrappers/bin"];
+  let pingBin: string | null = null;
+  for (const dir of dirs) {
+    const p = `${dir}/ping`;
+    try { accessSync(p, fsConst.X_OK); pingBin = p; break; } catch { /* skip */ }
+  }
+
+  if (pingBin) {
+    try {
+      // Verify the binary can actually open an ICMP socket.
+      // We probe 1.1.1.1 (Cloudflare DNS) with a 2s wall-clock timeout.
+      await execFileAsync(pingBin, ["-c", "1", "-W", "2", "1.1.1.1"], { timeout: 3000 });
+      logger.info({ pingBin }, "ICMP: ping working — using native ping");
+      return { kind: "ping", bin: pingBin };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // Distinguish socket-level failures (capability blocked) from network-level
+      // failures (host unreachable but sockets are fine).
+      const socketBlocked = /SOCK_|socket.*[Pp]rotocol|[Pp]ermission|[Oo]peration not permitted/.test(msg);
+      if (!socketBlocked) {
+        // ping works, 1.1.1.1 just happened to be unreachable from here.
+        logger.info({ pingBin }, "ICMP: ping binary works (probe host unreachable, continuing with ping)");
+        return { kind: "ping", bin: pingBin };
+      }
+      logger.warn({ msg }, "ICMP: ping socket blocked — using multi-port TCP reachability fallback");
+    }
+  } else {
+    logger.warn("ICMP: no ping binary on PATH — using multi-port TCP reachability fallback");
+  }
+
+  return { kind: "tcp-fallback" };
+}
+
+// Probe a single TCP port; resolves with {up, responseTimeMs, port} or rejects on timeout.
+function tcpProbe(host: string, port: number, timeoutMs: number, start: number): Promise<{ up: boolean; ms: number; port: number }> {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    const done = (up: boolean) => {
+      socket.destroy();
+      resolve({ up, ms: Date.now() - start, port });
+    };
+    const t = setTimeout(() => done(false), timeoutMs);
+    socket.connect(port, host, () => { clearTimeout(t); done(true); });
+    socket.on("error", (e) => {
+      clearTimeout(t);
+      // ECONNREFUSED means the host responded (port just closed) → reachable.
+      done((e as NodeJS.ErrnoException).code === "ECONNREFUSED");
+    });
+  });
+}
 
 async function checkIcmp(m: MonitorCheckConfig, start: number): Promise<CheckOutcome> {
-  if (!PING_BIN) {
+  const method = await resolveIcmpMethod();
+
+  if (method.kind === "ping") {
+    const timeoutSec = Math.max(1, Math.floor(m.timeoutMs / 1000));
+    try {
+      // execFile — fixed binary path, no shell expansion, no injection risk.
+      const { stdout } = await execFileAsync(
+        method.bin,
+        ["-c", "1", "-W", String(timeoutSec), m.target],
+        { timeout: m.timeoutMs + 1000 },
+      );
+      const elapsed = Date.now() - start;
+      const match = stdout.match(/time[=<](\d+(?:\.\d+)?)/);
+      const pingMs = match ? Math.round(parseFloat(match[1])) : elapsed;
+      return { status: "up", responseTimeMs: pingMs, errorMessage: null, metadata: { method: "icmp" } };
+    } catch (err) {
+      return {
+        status: "down",
+        responseTimeMs: Date.now() - start,
+        errorMessage: err instanceof Error ? err.message : "Ping failed",
+        metadata: { method: "icmp" },
+      };
+    }
+  }
+
+  // --- Multi-port TCP reachability fallback ---
+  // Probe ports 80, 443, and 53 in parallel; treat the host as UP if ANY port
+  // responds (TCP connect or ECONNREFUSED — both prove the host is reachable).
+  // This handles DNS servers (port 53), web servers (80/443), and mixed hosts.
+  const PROBE_PORTS = [80, 443, 53];
+  const probeMs = Math.min(m.timeoutMs, 3000);
+
+  const results = await Promise.all(
+    PROBE_PORTS.map((port) => tcpProbe(m.target, port, probeMs, start)),
+  );
+
+  const hit = results.find((r) => r.up);
+  if (hit) {
     return {
-      status: "down",
-      responseTimeMs: null,
-      errorMessage: "ping binary not found on this host — ICMP checks unavailable",
-      metadata: null,
+      status: "up",
+      responseTimeMs: hit.ms,
+      errorMessage: null,
+      metadata: { method: "tcp-fallback", port: hit.port },
     };
   }
-  // Use execFile (not exec) with a fixed binary path to prevent shell injection.
-  // Target is already validated as a safe hostname/IP before reaching here.
-  const timeoutSec = Math.max(1, Math.floor(m.timeoutMs / 1000));
-  try {
-    const { stdout } = await execFileAsync(PING_BIN, ["-c", "1", "-W", String(timeoutSec), m.target], {
-      timeout: m.timeoutMs + 1000,
-    });
-    const elapsed = Date.now() - start;
-    // Parse "time=X ms" or "time=X" from ping output
-    const match = stdout.match(/time[=<](\d+(?:\.\d+)?)/);
-    const pingMs = match ? Math.round(parseFloat(match[1])) : elapsed;
-    return { status: "up", responseTimeMs: pingMs, errorMessage: null, metadata: { method: "icmp" } };
-  } catch (err) {
-    return {
-      status: "down",
-      responseTimeMs: Date.now() - start,
-      errorMessage: err instanceof Error ? err.message : "Ping failed",
-      metadata: null,
-    };
-  }
+  return {
+    status: "down",
+    responseTimeMs: Date.now() - start,
+    errorMessage: `Host unreachable — all TCP probes timed out (ports ${PROBE_PORTS.join(", ")})`,
+    metadata: { method: "tcp-fallback" },
+  };
 }
 
 async function checkUdp(m: MonitorCheckConfig, start: number): Promise<CheckOutcome> {
