@@ -55,7 +55,7 @@ export const ListMonitorsResponse = zod.array(ListMonitorsResponseItem)
 
 
 export const createMonitorBodyIntervalSecondsDefault = 60;
-export const createMonitorBodyIntervalSecondsMin = 30;
+export const createMonitorBodyIntervalSecondsMin = 3;
 
 export const createMonitorBodyTimeoutMsDefault = 5000;
 export const createMonitorBodyTimeoutMsMin = 1000;
@@ -140,7 +140,7 @@ export const UpdateMonitorParams = zod.object({
 
 
 
-export const updateMonitorBodyIntervalSecondsMin = 30;
+export const updateMonitorBodyIntervalSecondsMin = 3;
 
 export const updateMonitorBodyTimeoutMsMin = 1000;
 

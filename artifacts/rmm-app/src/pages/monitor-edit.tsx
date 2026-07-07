@@ -20,7 +20,7 @@ const formSchema = z.object({
   type: z.enum(["https", "tcp", "icmp", "udp", "smtp", "imap"]),
   target: z.string().min(1, "Target is required"),
   port: z.string().optional(),
-  intervalSeconds: z.coerce.number().min(30, "Minimum interval is 30 seconds"),
+  intervalSeconds: z.coerce.number().min(3, "Minimum interval is 3 seconds"),
   timeoutMs: z.coerce.number().min(1000, "Minimum timeout is 1000ms"),
   config: z.object({
     expectedStatusCode: z.coerce.number().optional().or(z.literal("")),

@@ -573,7 +573,7 @@ components:
           type: ["integer", "null"]
         intervalSeconds:
           type: integer
-          minimum: 30
+          minimum: 3
           default: 60
         timeoutMs:
           type: integer
@@ -597,7 +597,7 @@ components:
           type: ["integer", "null"]
         intervalSeconds:
           type: integer
-          minimum: 30
+          minimum: 3
         timeoutMs:
           type: integer
           minimum: 1000

@@ -16,7 +16,7 @@ export interface MonitorInput {
   target: string;
   /** @nullable */
   port?: number | null;
-  /** @minimum 30 */
+  /** @minimum 3 */
   intervalSeconds: number;
   /** @minimum 1000 */
   timeoutMs: number;
